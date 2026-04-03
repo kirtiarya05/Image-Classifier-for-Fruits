@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FruitVision AI - Advanced Image Classification</title>
+    <meta name="description" content="AI-powered fruit classifier using TensorFlow.js and CNNs. Scan apples, bananas, and oranges in real-time.">
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- TensorFlow.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Background elements for vibe -->
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+
+        <nav class="glass-nav">
+            <div class="logo">
+                <i class="bi bi-camera-fill"></i>
+                <span>FruitVision AI</span>
+            </div>
+            <div class="nav-links">
+                <a href="#train" class="active">Train</a>
+                <a href="#classify">Classify</a>
+            </div>
+        </nav>
+
+        <main class="content">
+            <section id="hero" class="hero-section">
+                <h1 class="hero-title">Intelligent <span class="gradient-text">Fruit Recognition</span></h1>
+                <p class="hero-subtitle">Harnessing the power of CNNs and Transfer Learning to classify fruits with surgical precision.</p>
+            </section>
+
+            <!-- Classification Dashboard -->
+            <div class="dashboard-grid">
+                <!-- Training Controls -->
+                <div class="glass-card training-card" id="train-panel">
+                    <div class="card-header">
+                        <h2><i class="bi bi-gear-wide-connected"></i> Model Training</h2>
+                    </div>
+                    <div class="card-body">
+                        <p class="instruction">Add image examples to teach the model. Aim for at least 10 images per fruit for better accuracy.</p>
+                        
+                        <div class="add-class-form">
+                            <input type="text" id="new-class-input" class="glass-input" placeholder="E.g. Strawberry, Mango..." autocomplete="off">
+                            <button class="btn-secondary" onclick="handleAddClass()">
+                                <i class="bi bi-plus-lg"></i> Add
+                            </button>
+                        </div>
+                        
+                        <div class="class-inputs" id="dynamic-class-list">
+                            <!-- Dynamic classes injected here -->
+                        </div>
+
+                        <div class="training-stats">
+                            <div class="progress-bar-container">
+                                <div class="progress-bar" id="train-progress"></div>
+                            </div>
+                            <span id="train-status">Ready to train...</span>
+                        </div>
+
+                        <button id="train-btn" class="btn-primary" disabled onclick="trainModel()">
+                            <i class="bi bi-cpu-fill"></i> Train Neural Network
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Video / Upload Container -->
+                <div class="glass-card visual-card">
+                    <div class="video-container">
+                        <video id="webcam" autoplay muted playsinline width="100%" height="auto"></video>
+                        <canvas id="snapshot" style="display:none;"></canvas>
+                        
+                        <!-- Prediction Overlay -->
+                        <div class="prediction-overlay" id="prediction-panel">
+                            <div class="pred-label" id="top-prediction">Scan a fruit</div>
+                            <div class="pred-confidence">
+                                <div class="confidence-fill" id="confidence-bar"></div>
+                            </div>
+                        </div>
+
+                        <!-- Loading Spinner -->
+                        <div id="loader" class="loader-overlay">
+                            <div class="spinner"></div>
+                            <p>Initializing AI Engine...</p>
+                        </div>
+                    </div>
+                    
+                    <div class="visual-controls">
+                        <button id="cam-toggle" class="btn-secondary">
+                            <i class="bi bi-camera-video-off"></i> Pause Feed
+                        </button>
+                        <label for="file-upload" class="btn-secondary file-label">
+                            <i class="bi bi-upload"></i> Upload Image
+                            <input type="file" id="file-upload" accept="image/*" style="display:none">
+                        </label>
+                        <button id="voice-toggle" class="btn-secondary active-mode" onclick="toggleVoice()">
+                            <i class="bi bi-volume-up-fill"></i> Voice: ON
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Model Stats -->
+                <div class="glass-card results-card" id="results-panel">
+                    <div class="card-header">
+                        <h2><i class="bi bi-bar-chart-fill"></i> Real-time Analysis</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="stat-row">
+                            <span class="stat-name">Current Class:</span>
+                            <span class="stat-value highlight" id="stat-class">-</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-name">Confidence:</span>
+                            <span class="stat-value" id="stat-conf">0%</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-name">Model Status:</span>
+                            <span class="stat-value" id="stat-status">Base Model Loaded</span>
+                        </div>
+                        
+                        <div class="chart-mockup" id="dynamic-charts">
+                            <!-- Dynamic chart bars injected here -->
+                        </div>
+                        
+                        <div class="persistence-controls">
+                            <button id="save-model-btn" class="btn-outline" onclick="saveModelToBrowser()" disabled>
+                                <i class="bi bi-cloud-arrow-up"></i> Save AI
+                            </button>
+                            <button id="restore-model-btn" class="btn-outline restore-btn" onclick="restoreModelFromBrowser()" style="display: none;">
+                                <i class="bi bi-cloud-arrow-down"></i> Restore Load
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Insights Panel -->
+                <div class="glass-card insights-card" id="insights-panel">
+                    <div class="card-header">
+                        <h2><i class="bi bi-journal-text text-primary"></i> Live Knowledge Base</h2>
+                    </div>
+                    <div class="card-body insight-layout">
+                        <div class="insight-image-container" id="insight-image-box">
+                            <i class="bi bi-image text-gray insight-placeholder-icon"></i>
+                        </div>
+                        <div class="insight-text-wrapper">
+                            <h3 id="insight-title" class="insight-title">Awaiting Object Scan</h3>
+                            <div id="insight-content" class="insight-body">
+                                <p class="text-gray instruction">When the AI identifies an object with high confidence, intelligent factual data will appear here.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="glass-footer">
+            <p>&copy; 2026 FruitVision AI | Build with <i class="bi bi-heart-fill text-danger"></i> using TensorFlow.js</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
